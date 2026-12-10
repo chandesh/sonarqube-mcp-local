@@ -57,5 +57,6 @@ test:
 	@bash tests/check-hygiene.sh
 	@bash tests/check-sysctl.sh
 	@bash tests/check-opencode.sh
-	@if [[ -f .env ]]; then bash tests/check-env.sh && bash tests/check-mcp.sh; fi
+	@bash tests/check-scan.sh
+	@if [[ -f .env ]]; then bash tests/check-env.sh && bash tests/check-mcp.sh && bash tests/check-verify.sh; fi
 	@bash tests/check-secrets.sh

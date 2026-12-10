@@ -192,7 +192,8 @@ rotate() {
 
   cp -p "$ENV_FILE" "$ENV_FILE.bak"
   env_set SONARQUBE_TOKEN "$new"
-  if ! { mcp_up >/dev/null 2>&1 && out=$(python3 scripts/verify.py 2>&1); }; then
+  # connection checks only: rotating a leaked token must not depend on a scan existing
+  if ! { mcp_up >/dev/null 2>&1 && out=$(python3 scripts/verify.py --connection 2>&1); }; then
     mv "$ENV_FILE.bak" "$ENV_FILE"
     mcp_up >/dev/null 2>&1 || true
     api "$AGENT_AUTH" POST /api/user_tokens/revoke "name=$name" >/dev/null || true

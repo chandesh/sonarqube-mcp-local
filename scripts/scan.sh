@@ -4,7 +4,9 @@
 # itself runs with the agent token, passed through the environment (never as an argument).
 # Usage: scan.sh DIR [KEY] [NAME]
 set -euo pipefail
-dir=$(cd "${1:?usage: scan.sh DIR [KEY] [NAME]}" && pwd)
+dir=${1:?usage: scan.sh DIR [KEY] [NAME]}
+dir=${dir/#\~/$HOME} # zsh leaves ~ unexpanded in `make scan DIR=~/x`
+dir=$(cd "$dir" && pwd)
 cd "$(dirname "$0")/.."
 
 prop() { sed -n "s/^[[:space:]]*$1[[:space:]]*=[[:space:]]*//p" "$dir/sonar-project.properties" | head -n1 | sed 's/[[:space:]]*$//'; }

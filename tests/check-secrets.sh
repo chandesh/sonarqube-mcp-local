@@ -10,6 +10,9 @@ if grep -rnE 'curl[^#|]*[[:space:]](-H|--header)[[:space:]]' scripts Makefile; t
 if grep -rn 'sonar\.token' scripts Makefile; then fail "-Dsonar.token"; fi
 if grep -rnE '(set|bash|sh) -[a-z]*x' scripts Makefile; then fail "shell tracing enabled"; fi
 if grep -nE $'^\t[^@]' Makefile; then fail "Makefile recipe line would be echoed"; fi
+if grep -nE '"?\$\{?SONARQUBE_TOKEN\}?"?([[:space:]]|$)' README.md | grep -v 'export SONARQUBE_TOKEN='; then
+  fail "README passes the token value as a command argument"
+fi
 
 # runtime: sample the process table while the scripts run; no secret may show up in any argv or output
 if [[ -f .env ]]; then

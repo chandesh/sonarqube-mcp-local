@@ -1,5 +1,8 @@
 #!/usr/bin/env python3
-"""End-to-end check of the local SonarQube + MCP stack. Prints statuses and counts, never secrets."""
+"""End-to-end check of the local SonarQube + MCP stack. Prints statuses and counts, never secrets.
+
+--connection stops before the analysis checks, so it also passes on a project never scanned.
+"""
 import json
 import os
 import subprocess
@@ -141,6 +144,10 @@ def main():
     else:
         print("snippet analysis: not offered")
 
+    if "--connection" in sys.argv[1:]:
+        print("verify (connection): OK")
+        return
+
     deadline = time.time() + 120
     while True:
         status, body = sonar(f"/api/ce/component?component={quoted}", token)
@@ -148,6 +155,8 @@ def main():
             fail(f"project {key} is not readable by the agent (HTTP {status})")
         current = (body.get("current") or {}).get("status")
         if not body.get("queue"):
+            if current is None:
+                fail(f"{key} has never been analysed; run: make demo")
             if current == "SUCCESS":
                 break
             if current in ("FAILED", "CANCELED"):

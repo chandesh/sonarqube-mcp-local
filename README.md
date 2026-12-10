@@ -11,7 +11,8 @@ A Docker Compose stack that runs SonarQube Community Build and the official
 | PostgreSQL | `postgres:17` | port 2502 inside the compose network only |
 
 Everything binds to `127.0.0.1`. PostgreSQL is not published to the host. There is no TLS; do not
-expose these ports beyond this machine.
+expose these ports beyond this machine. Telemetry to SonarSource is off for both SonarQube and the
+MCP server.
 
 ## Requirements
 
@@ -64,13 +65,13 @@ variable of its **background service**, which is a separate process from your te
 2. From that shell, run `opencode service restart` while no session is in the middle of a task.
 3. `opencode mcp list` should show `sonarqube  connected`.
 
-If it shows `needs authentication`, the service does not have the token. The documented way to set a
-variable on the service directly is:
+If it shows `needs authentication`, the service does not have the token, usually because it was
+started from somewhere without it (another terminal, the desktop app). Open a terminal where
+`echo ${SONARQUBE_TOKEN:+set}` prints `set` and run `opencode service restart` there.
 
-```sh
-opencode service set env SONARQUBE_TOKEN "$SONARQUBE_TOKEN"
-opencode service start
-```
+`opencode service set env` can also set the variable, but it takes the value as a command argument
+and stores it in OpenCode's service config, and the stored copy goes stale after every rotation.
+These scripts avoid both, so the steps above don't use it.
 
 Repeat these steps after every `make generate-token`.
 
@@ -86,7 +87,7 @@ Repeat these steps after every `make generate-token`.
 | `make open` | Open SonarQube in the browser. |
 | `make demo` | Scan `sample/` into the demo project. |
 | `make scan DIR=/path [KEY=..] [NAME=..]` | Scan any directory. |
-| `make verify` | End-to-end check. Fails if the demo has no issue or no security finding. |
+| `make verify` | End-to-end check. Fails if the demo has no issue or no security finding, or was never scanned. |
 | `make generate-token` | Rotate the agent token. |
 | `make token-env` | Print the command that exports the token. |
 | `make opencode` | Add the MCP server to the global OpenCode config. |
@@ -115,7 +116,7 @@ Any other non-admin user you create therefore sees no project until you grant ac
 ## Scanning your own code
 
 ```sh
-make scan DIR=~/work/code/my-app
+make scan DIR=$HOME/work/code/my-app
 ```
 
 - The directory is mounted read-only; scanner scratch files stay inside the container.
@@ -142,8 +143,9 @@ the project (Project Settings > Permissions). That path has not been exercised h
 
 ## Rotating the token
 
-`make generate-token` creates a new token, restarts the MCP server with it, runs `make verify`, and
-only then revokes the old one. If verification fails, the previous token is put back and the new
+`make generate-token` creates a new token, restarts the MCP server with it, checks the connection
+(SonarQube, the MCP handshake, the agent's project list and snippet analysis; no scan is needed),
+and only then revokes the old one. If verification fails, the previous token is put back and the new
 one is revoked.
 
 Only tokens of `mcp-agent` whose name starts with `opencode-mcp-` are ever revoked. Other tokens,

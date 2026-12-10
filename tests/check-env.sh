@@ -58,4 +58,7 @@ perms=$(sq "$admin" GET "/api/permissions/users?projectKey=$key&q=mcp-agent" \
 gperms=$(sq "$admin" GET "/api/permissions/groups?projectKey=$key&q=sonar-users" \
   | js '",".join(sorted(p for g in d["groups"] if g["name"]=="sonar-users" for p in g["permissions"]))')
 [[ -z "$gperms" ]] || fail "sonar-users has project permissions: $gperms"
+# a server-side property (sonar.properties / env only), so it is visible in system info, not in api/settings
+telemetry=$(sq "$admin" GET /api/system/info | js 'd["Settings"].get("sonar.telemetry.enable")')
+[[ "$telemetry" == "false" ]] || fail "SonarQube telemetry is enabled: $telemetry"
 echo "env checks: OK"
