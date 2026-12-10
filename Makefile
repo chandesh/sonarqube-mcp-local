@@ -1,6 +1,6 @@
 SHELL := /bin/bash
 .DEFAULT_GOAL := up
-.PHONY: up status logs demo scan verify generate-token token-env opencode test
+.PHONY: up down reset open status logs demo scan verify generate-token token-env opencode test
 
 up:
 	@bash scripts/sysctl.sh
@@ -9,6 +9,20 @@ up:
 	@bash scripts/sonar.sh mcp-up
 	@echo "SonarQube: http://127.0.0.1:2500 (admin password in .env; MCP user: mcp-agent)"
 	@echo "MCP:       http://127.0.0.1:2501/mcp"
+
+# Stops the containers; volumes (database, analyses) and .env are kept.
+down:
+	@docker compose down
+
+# Deletes every volume and the generated credentials. Asks first; only "y" proceeds.
+reset:
+	@read -r -p "Delete ALL SonarQube data (projects, analyses, users, tokens) and .env? [y/N] " a; [[ "$$a" == "y" ]] || { echo "Aborted."; exit 1; }
+	@docker compose down -v
+	@rm -f .env .env.bak
+	@echo "Removed. 'make up' starts from scratch with new credentials."
+
+open:
+	@open http://127.0.0.1:2500
 
 status:
 	@docker compose ps
