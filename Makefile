@@ -1,6 +1,6 @@
 SHELL := /bin/bash
 .DEFAULT_GOAL := up
-.PHONY: up status logs demo scan verify generate-token token-env test
+.PHONY: up status logs demo scan verify generate-token token-env opencode test
 
 up:
 	@bash scripts/sysctl.sh
@@ -35,9 +35,13 @@ generate-token:
 token-env:
 	@echo 'export SONARQUBE_TOKEN=$$(sed -n "s/^SONARQUBE_TOKEN=//p" "$(CURDIR)/.env")'
 
+opencode:
+	@python3 scripts/opencode.py
+
 test:
 	@bash tests/check-compose.sh
 	@bash tests/check-hygiene.sh
 	@bash tests/check-sysctl.sh
+	@bash tests/check-opencode.sh
 	@if [[ -f .env ]]; then bash tests/check-env.sh && bash tests/check-mcp.sh; fi
 	@bash tests/check-secrets.sh

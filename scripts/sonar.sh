@@ -207,7 +207,8 @@ rotate() {
     must "revoke $n" 204 api "$AGENT_AUTH" POST /api/user_tokens/revoke "name=$n"
   done <<<"$names"
   rm -f "$ENV_FILE.bak"
-  echo "Token rotated. Run 'make token-env', paste the printed line into your shell, then restart OpenCode."
+  echo "Token rotated. Run 'make token-env', paste the printed line into your shell, then run"
+  echo "'opencode service restart' from that shell (when no session is mid-task)."
 }
 
 bootstrap() {

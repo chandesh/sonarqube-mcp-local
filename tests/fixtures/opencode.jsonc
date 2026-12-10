@@ -1,0 +1,30 @@
+{
+  "$schema": "https://opencode.ai/config.json",
+  "share": "disabled",
+  // a top-level comment
+  "lsp": {
+    "servers": {
+      "decoy": { "note": "a servers key outside mcp must be ignored" }
+    }
+  },
+  "mcp": {
+    "servers": {
+      "firecrawl": {
+        "type": "remote",
+        "url": "https://mcp.firecrawl.dev/v2/mcp", // trailing comment
+        "headers": {
+          "Authorization": "Bearer {env:FIRECRAWL_API_KEY}"
+        },
+        "oauth": false
+      },
+      // "sonarqube": {
+      //   "type": "remote",
+      //   "url": "http://old.example/mcp"
+      // },
+      "distill-mem": {
+        "type": "remote",
+        "url": "http://localhost:8181/mcp"
+      }
+    }
+  }
+}
