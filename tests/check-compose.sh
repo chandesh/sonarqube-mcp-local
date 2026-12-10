@@ -1,0 +1,20 @@
+#!/usr/bin/env bash
+set -euo pipefail
+cd "$(dirname "$0")/.."
+# Defaults are what is asserted, so ignore a write-mode opt-in exported in the caller's shell.
+cfg=$(env -u SONARQUBE_READ_ONLY docker compose config --format json)
+py() { python3 -c "$1" <<<"$cfg"; }
+assert() { [[ "$2" == "$3" ]] || { echo "FAIL $1: '$2' != '$3'"; exit 1; }; }
+
+assert 'services' "$(py 'import json,sys;print(",".join(sorted(json.load(sys.stdin)["services"])))')" 'db,mcp,sonarqube'
+assert 'sonarqube image' "$(py 'import json,sys;print(json.load(sys.stdin)["services"]["sonarqube"]["image"])')" 'sonarqube:26.12.0.136340-community'
+assert 'mcp image' "$(py 'import json,sys;print(json.load(sys.stdin)["services"]["mcp"]["image"])')" 'sonarsource/sonarqube-mcp:1.34.0.5518'
+assert 'postgres image' "$(py 'import json,sys;print(json.load(sys.stdin)["services"]["db"]["image"])')" 'postgres:17'
+assert 'db unpublished' "$(py 'import json,sys;print(json.load(sys.stdin)["services"]["db"].get("ports","<none>"))')" '<none>'
+assert 'db volume target' "$(py 'import json,sys;print(json.load(sys.stdin)["services"]["db"]["volumes"][0]["target"])')" '/var/lib/postgresql/data'
+assert 'sq loopback' "$(py 'import json,sys;print(json.load(sys.stdin)["services"]["sonarqube"]["ports"][0]["host_ip"])')" '127.0.0.1'
+assert 'mcp loopback' "$(py 'import json,sys;print(json.load(sys.stdin)["services"]["mcp"]["ports"][0]["host_ip"])')" '127.0.0.1'
+assert 'mcp read-only' "$(py 'import json,sys;print(json.load(sys.stdin)["services"]["mcp"]["environment"]["SONARQUBE_READ_ONLY"])')" 'true'
+assert 'mcp telemetry' "$(py 'import json,sys;print(json.load(sys.stdin)["services"]["mcp"]["environment"]["TELEMETRY_DISABLED"])')" 'true'
+assert 'mcp transport' "$(py 'import json,sys;print(json.load(sys.stdin)["services"]["mcp"]["environment"]["SONARQUBE_TRANSPORT"])')" 'http'
+echo "compose checks: OK"
