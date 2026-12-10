@@ -43,6 +43,14 @@ log4="$tmp/log4"; : >"$log4"
 ASSUME_YES=1 STUB_LOG="$log4" PATH="$stub:$PATH" scripts/sysctl.sh 1048576 >/dev/null
 if grep -q "nsenter" "$log4"; then echo "FAIL: touched a higher value"; exit 1; fi
 
+# `make up` stops before touching the stack when the fix is declined
+log6="$tmp/log6"; : >"$log6"
+if STUB_VALUE=100 STUB_LOG="$log6" PATH="$stub:$PATH" make up </dev/null >/dev/null 2>&1; then
+  echo "FAIL: make up continued after a declined fix"; exit 1
+fi
+if ! grep -q "sysctl -n vm.max_map_count" "$log6"; then echo "FAIL: make up did not probe"; exit 1; fi
+if grep -q "compose" "$log6"; then echo "FAIL: make up started the stack after a declined fix"; exit 1; fi
+
 real_after=$(docker run --rm alpine:3 sysctl -n vm.max_map_count)
 if [[ "$real_before" != "$real_after" ]]; then echo "FAIL: test changed the real VM"; exit 1; fi
 echo "sysctl checks: OK"
