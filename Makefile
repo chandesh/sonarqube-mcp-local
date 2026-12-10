@@ -1,6 +1,6 @@
 SHELL := /bin/bash
 .DEFAULT_GOAL := up
-.PHONY: up status logs test
+.PHONY: up status logs demo scan test
 
 up:
 	@bash scripts/sysctl.sh
@@ -20,6 +20,13 @@ status:
 
 logs:
 	@docker compose logs -f --tail=100 $(SERVICE)
+
+demo:
+	@bash scripts/scan.sh sample vulnerability-scanner-demo "Vulnerability Scanner Demo"
+
+scan:
+	@test -n "$(DIR)" || { echo "usage: make scan DIR=/path/to/repo [KEY=...] [NAME=...]"; exit 1; }
+	@bash scripts/scan.sh "$(DIR)" "$(KEY)" "$(NAME)"
 
 test:
 	@bash tests/check-compose.sh
