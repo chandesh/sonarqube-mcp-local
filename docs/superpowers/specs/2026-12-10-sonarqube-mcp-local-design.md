@@ -83,7 +83,9 @@ command.
    lasts until Docker Desktop restarts.
 9. Demo security findings: weak hashing (`python:S4790`) and disabled TLS
    verification (`python:S4830`) — hotspots, no taint analysis needed.
-10. Loopback-only ports; Postgres unpublished.
+10. Loopback-only ports in the 2500-2600 range, same number on host and
+    in the container: SonarQube 2500, MCP 2501. Postgres listens on 2502
+    inside the compose network and is not published to the host.
 11. `TELEMETRY_DISABLED=true`.
 12. `make down` keeps data; `make reset` asks first.
 13. Dedicated non-admin `mcp-agent` user for the MCP and scanner token,
@@ -109,7 +111,8 @@ command.
 - **Project provisioning stays with admin** because `mcp-agent` has no
   Create Projects permission; `scan` derives/reads the project key, asks
   admin to create + grant Browse, then runs the scanner with the agent token.
-- **Loopback-only ports**: `127.0.0.1:9000`, `127.0.0.1:8090`.
+- **Port mechanics**: `SONAR_WEB_PORT=2500`, `SONARQUBE_HTTP_PORT=2501`,
+  `PGPORT=2502` (covers the server, first-run init and `pg_isready`).
 - **Reduced toolset**: `projects,issues,security-hotspots,quality-gates,
   measures,analysis,rules`; write tools are absent in read-only mode.
   HTTP-mode tradeoff: no workspace mount, so snippet analysis takes
@@ -121,10 +124,10 @@ command.
 
 ```
 OpenCode (global config)
-  └─ HTTP + Bearer (mcp-agent token) → 127.0.0.1:8090/mcp → sonarqube-mcp
-                                                             │ SONARQUBE_URL=http://sonarqube:9000
+  └─ HTTP + Bearer (mcp-agent token) → 127.0.0.1:2501/mcp → sonarqube-mcp
+                                                             │ SONARQUBE_URL=http://sonarqube:2500
                                                              ▼
-                                              sonarqube:9000 ← browser/curl
+                                              sonarqube:2500 ← browser/curl
                                                              │ jdbc
                                                              ▼
                                               postgres:17 (volume /var/lib/postgresql/data)

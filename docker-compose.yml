@@ -7,6 +7,7 @@ services:
       POSTGRES_USER: sonar
       POSTGRES_PASSWORD: sonar
       POSTGRES_DB: sonar
+      PGPORT: 2502
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -d $${POSTGRES_DB} -U $${POSTGRES_USER}"]
       interval: 10s
@@ -21,16 +22,17 @@ services:
       db:
         condition: service_healthy
     environment:
-      SONAR_JDBC_URL: jdbc:postgresql://db:5432/sonar
+      SONAR_JDBC_URL: jdbc:postgresql://db:2502/sonar
       SONAR_JDBC_USERNAME: sonar
       SONAR_JDBC_PASSWORD: sonar
+      SONAR_WEB_PORT: 2500
     volumes:
       - sonarqube_data:/opt/sonarqube/data
       - sonarqube_extensions:/opt/sonarqube/extensions
       - sonarqube_logs:/opt/sonarqube/logs
       - sonarqube_temp:/opt/sonarqube/temp
     ports:
-      - "127.0.0.1:9000:9000"
+      - "127.0.0.1:2500:2500"
     ulimits:
       nofile:
         soft: 131072
@@ -44,16 +46,16 @@ services:
         condition: service_started
     restart: unless-stopped
     environment:
-      SONARQUBE_URL: http://sonarqube:9000
+      SONARQUBE_URL: http://sonarqube:2500
       SONARQUBE_TOKEN: ${SONARQUBE_TOKEN:-}
       SONARQUBE_TRANSPORT: http
       SONARQUBE_HTTP_HOST: 0.0.0.0
-      SONARQUBE_HTTP_PORT: 8090
+      SONARQUBE_HTTP_PORT: 2501
       SONARQUBE_READ_ONLY: ${SONARQUBE_READ_ONLY:-true}
       SONARQUBE_TOOLSETS: projects,issues,security-hotspots,quality-gates,measures,analysis,rules
       TELEMETRY_DISABLED: "true"
     ports:
-      - "127.0.0.1:8090:8090"
+      - "127.0.0.1:2501:2501"
 
 volumes:
   postgresql:

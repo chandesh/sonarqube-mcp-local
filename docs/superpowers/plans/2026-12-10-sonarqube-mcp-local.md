@@ -4,7 +4,7 @@
 
 **Goal:** A reproducible Docker Compose stack with Postgres, SonarQube Community Build 26.12 and the official SonarQube MCP server (HTTP, read-only default, non-admin token), wired into OpenCode's global config, with a demo scan that proves the MCP tools return real issues and security findings.
 
-**Architecture:** `db` (Postgres 17, volume at `/var/lib/postgresql/data`, unpublished), `sonarqube` (`127.0.0.1:9000`), `mcp` (`127.0.0.1:8090`, Streamable HTTP, read-only). Bootstrap creates `admin` (strong password, provisioning only) and `mcp-agent` (Browse + Execute Analysis only), provisions the demo project and an agent USER token into a 0600 `.env`. The scanner runs from the host with `SONAR_TOKEN` in its environment.
+**Architecture:** `db` (Postgres 17, volume at `/var/lib/postgresql/data`, unpublished), `sonarqube` (`127.0.0.1:2500`), `mcp` (`127.0.0.1:2501`, Streamable HTTP, read-only). Bootstrap creates `admin` (strong password, provisioning only) and `mcp-agent` (Browse + Execute Analysis only), provisions the demo project and an agent USER token into a 0600 `.env`. The scanner runs from the host with `SONAR_TOKEN` in its environment.
 
 **Tech Stack:** Docker 29 / Compose v5, Bash, curl (config-on-stdin), Python 3 stdlib, SonarQube Community Build, `sonarsource/sonarqube-mcp`, `sonarsource/sonar-scanner-cli`, OpenCode remote MCP config.
 
@@ -14,8 +14,8 @@
 
 - Pinned images: `sonarqube:26.12.0.136340-community`, `sonarsource/sonarqube-mcp:1.34.0.5518`, `sonarsource/sonar-scanner-cli:12.5`, `postgres:17`, `alpine:3`. All tags verified on Docker Hub with arm64 manifests (scanner: `12.5`, 200 OK).
 - Postgres data volume mounts at `/var/lib/postgresql/data`.
-- Ports: `127.0.0.1:9000:9000`, `127.0.0.1:8090:8090`. `db` has no `ports`.
-- MCP defaults: `SONARQUBE_TRANSPORT=http`, `SONARQUBE_HTTP_HOST=0.0.0.0`, `SONARQUBE_HTTP_PORT=8090`, `SONARQUBE_READ_ONLY=true`, `TELEMETRY_DISABLED=true`, `SONARQUBE_TOOLSETS=projects,issues,security-hotspots,quality-gates,measures,analysis,rules`.
+- Ports (user decision, 2500-2600 range, same on host and container): SonarQube `127.0.0.1:2500:2500` (`SONAR_WEB_PORT=2500`), MCP `127.0.0.1:2501:2501` (`SONARQUBE_HTTP_PORT=2501`), Postgres `PGPORT=2502` inside the compose network only. `db` has no `ports`.
+- MCP defaults: `SONARQUBE_TRANSPORT=http`, `SONARQUBE_HTTP_HOST=0.0.0.0`, `SONARQUBE_HTTP_PORT=2501`, `SONARQUBE_READ_ONLY=true`, `TELEMETRY_DISABLED=true`, `SONARQUBE_TOOLSETS=projects,issues,security-hotspots,quality-gates,measures,analysis,rules`.
 - Passwords: at least 12 chars with upper, lower, digit and special. Generator: `printf 'Aa1!%s' "$(openssl rand -hex 12)"` (28 chars, deterministic classes).
 - `.env` is gitignored, `.env.bak` is gitignored, both `chmod 600`. No script, Make recipe, log or verification line may print a token or password. `make token-env` is the only target allowed to print a token *command* (not the value).
 - No secret in process arguments: forbid `curl -u/--user`, `-Dsonar.token`, and `password=`/`token=` in argv. API auth/password fields go through a curl config on stdin (`curl --config -`); the scanner receives `SONAR_TOKEN` through its environment.
@@ -159,7 +159,7 @@ services:
       db:
         condition: service_healthy
     environment:
-      SONAR_JDBC_URL: jdbc:postgresql://db:5432/sonar
+      SONAR_JDBC_URL: jdbc:postgresql://db:2502/sonar
       SONAR_JDBC_USERNAME: sonar
       SONAR_JDBC_PASSWORD: sonar
     volumes:
@@ -168,7 +168,7 @@ services:
       - sonarqube_logs:/opt/sonarqube/logs
       - sonarqube_temp:/opt/sonarqube/temp
     ports:
-      - "127.0.0.1:9000:9000"
+      - "127.0.0.1:2500:2500"
     ulimits:
       nofile:
         soft: 131072
@@ -182,16 +182,16 @@ services:
         condition: service_started
     restart: unless-stopped
     environment:
-      SONARQUBE_URL: http://sonarqube:9000
+      SONARQUBE_URL: http://sonarqube:2500
       SONARQUBE_TOKEN: ${SONARQUBE_TOKEN:-}
       SONARQUBE_TRANSPORT: http
       SONARQUBE_HTTP_HOST: 0.0.0.0
-      SONARQUBE_HTTP_PORT: 8090
+      SONARQUBE_HTTP_PORT: 2501
       SONARQUBE_READ_ONLY: ${SONARQUBE_READ_ONLY:-true}
       SONARQUBE_TOOLSETS: projects,issues,security-hotspots,quality-gates,measures,analysis,rules
       TELEMETRY_DISABLED: "true"
     ports:
-      - "127.0.0.1:8090:8090"
+      - "127.0.0.1:2501:2501"
 
 volumes:
   postgresql:
@@ -362,7 +362,7 @@ git commit -m "feat: consent-gated, raise-only vm.max_map_count guard"
 - [ ] **Step 1: Confirm API names on the running version (before writing code)**
 
 After the first `docker compose up -d db sonarqube` succeeds, open
-`http://127.0.0.1:9000/web_api/api/users`,
+`http://127.0.0.1:2500/web_api/api/users`,
 `…/permissions`, `…/user_tokens`, `…/projects`, `…/components` and call each
 endpoint once. Record the parameter names used in the script. Expected, to be
 confirmed rather than assumed:
@@ -404,7 +404,7 @@ check_pw "$(sed -n 's/^SONAR_ADMIN_PASSWORD=//p' .env)" || { echo "FAIL: admin p
 check_pw "$(sed -n 's/^SONAR_MCP_PASSWORD=//p' .env)"   || { echo "FAIL: agent password policy"; exit 1; }
 
 token=$(sed -n 's/^SONARQUBE_TOKEN=//p' .env)
-current=$(curl -sS --config - http://127.0.0.1:9000/api/users/current <<EOF | python3 -c 'import json,sys;print(json.load(sys.stdin)["login"])'
+current=$(curl -sS --config - http://127.0.0.1:2500/api/users/current <<EOF | python3 -c 'import json,sys;print(json.load(sys.stdin)["login"])'
 user = "$token:"
 EOF
 )
@@ -421,7 +421,7 @@ Expected: FAIL — `.env` missing.
 
 Required behavior:
 
-1. `umask 077`; repo root resolution; `SONAR_URL=http://127.0.0.1:9000`.
+1. `umask 077`; repo root resolution; `SONAR_URL=http://127.0.0.1:2500`.
 2. `gen_password` = `printf 'Aa1!%s' "$(openssl rand -hex 12)"`.
 3. `api METHOD PATH [config-line…]` sends auth + any `data-urlencode = "…"` lines through a **curl config on stdin** (`curl --config -`); secrets never appear on a command line. It returns the HTTP status and stores the body in a 0600 temp file.
 4. `wait_for_up`: poll `/api/system/status` every 5 s, ≤300 s, succeed on `.status == "UP"`.
@@ -439,11 +439,11 @@ up:
 	@bash scripts/sysctl.sh
 	@docker compose up -d db sonarqube
 	@bash scripts/sonar.sh bootstrap
-	@echo "SonarQube: http://127.0.0.1:9000 (admin password in .env; MCP user: mcp-agent)"
+	@echo "SonarQube: http://127.0.0.1:2500 (admin password in .env; MCP user: mcp-agent)"
 
 status:
 	@docker compose ps
-	@curl -s http://127.0.0.1:9000/api/system/status | python3 -c 'import json,sys;print("SonarQube:",json.load(sys.stdin)["status"])'
+	@curl -s http://127.0.0.1:2500/api/system/status | python3 -c 'import json,sys;print("SonarQube:",json.load(sys.stdin)["status"])'
 
 logs:
 	@docker compose logs -f --tail=100 $(SERVICE)
@@ -498,7 +498,7 @@ git commit -m "feat: bootstrap admin, restricted agent user and agent token"
 - [ ] **Step 1: Write the failing check**
 
 ```bash
-[[ "$(docker compose ps -q mcp)" != "" ]] && curl -sf http://127.0.0.1:8090/health
+[[ "$(docker compose ps -q mcp)" != "" ]] && curl -sf http://127.0.0.1:2501/health
 ```
 
 Expected: not running / connection refused.
@@ -507,18 +507,18 @@ Expected: not running / connection refused.
 
 ```make
 	@SONARQUBE_TOKEN="$$(bash scripts/sonar.sh get SONARQUBE_TOKEN)" docker compose up -d mcp
-	@for i in $$(seq 1 60); do curl -sf http://127.0.0.1:8090/health >/dev/null && break; sleep 2; done
-	@curl -sf http://127.0.0.1:8090/health >/dev/null || { echo "MCP unhealthy; run: make logs SERVICE=mcp"; exit 1; }
+	@for i in $$(seq 1 60); do curl -sf http://127.0.0.1:2501/health >/dev/null && break; sleep 2; done
+	@curl -sf http://127.0.0.1:2501/health >/dev/null || { echo "MCP unhealthy; run: make logs SERVICE=mcp"; exit 1; }
 ```
 
-Do not unset `SONARQUBE_READ_ONLY` (write opt-in must survive). Add `MCP: http://127.0.0.1:8090/mcp` to the final echo and `/info` to `status`.
+Do not unset `SONARQUBE_READ_ONLY` (write opt-in must survive). Add `MCP: http://127.0.0.1:2501/mcp` to the final echo and `/info` to `status`.
 
 - [ ] **Step 3: Verify it passes, including a stale exported token (Review Focus 4)**
 
 ```bash
 make up
 SONARQUBE_TOKEN=stale-bogus-value make up
-curl -sf http://127.0.0.1:8090/health && echo "healthy with stale shell token"
+curl -sf http://127.0.0.1:2501/health && echo "healthy with stale shell token"
 ```
 
 Expected: healthy both times; effective mcp token equals `.env` (compare SHA-256 of the two values inside one command, print only `token-match: yes`):
@@ -554,7 +554,7 @@ git commit -m "feat: start MCP with explicit agent token and health gate"
 - [ ] **Step 1: Write the failing checks**
 
 ```bash
-curl -s http://127.0.0.1:9000/api/components/show?component=vulnerability-scanner-demo | grep -q '"key"' && echo exists || echo missing
+curl -s http://127.0.0.1:2500/api/components/show?component=vulnerability-scanner-demo | grep -q '"key"' && echo exists || echo missing
 docker manifest inspect sonarsource/sonar-scanner-cli:12.5 >/dev/null && echo scanner-tag-ok
 ```
 
@@ -594,7 +594,7 @@ docker run --rm -v "$DIR:/usr/src:ro" -w /usr/src \
   --add-host=host.docker.internal:host-gateway \
   -e SONAR_TOKEN \
   sonarsource/sonar-scanner-cli:12.5 \
-  -Dsonar.host.url=http://host.docker.internal:9000 \
+  -Dsonar.host.url=http://host.docker.internal:2500 \
   -Dsonar.working.directory=/tmp/sonar-work \
   "${PROJECT_ARGS[@]}"
 ```
@@ -746,12 +746,12 @@ git commit -m "feat: write-mode-aware end-to-end verification with security gate
 ```bash
 agent_old=$(bash scripts/sonar.sh get SONARQUBE_TOKEN)
 admin_pw=$(bash scripts/sonar.sh get SONAR_ADMIN_PASSWORD)
-admin_tok=$(curl -sS --config - -X POST http://127.0.0.1:9000/api/user_tokens/generate <<EOF | python3 -c 'import json,sys;print(json.load(sys.stdin)["token"])'
+admin_tok=$(curl -sS --config - -X POST http://127.0.0.1:2500/api/user_tokens/generate <<EOF | python3 -c 'import json,sys;print(json.load(sys.stdin)["token"])'
 user = "admin:$admin_pw"
 data-urlencode = "name=keep-me-admin-$(date +%s)"
 EOF
 )
-agent_keep=$(curl -sS --config - -X POST http://127.0.0.1:9000/api/user_tokens/generate <<EOF | python3 -c 'import json,sys;print(json.load(sys.stdin)["token"])'
+agent_keep=$(curl -sS --config - -X POST http://127.0.0.1:2500/api/user_tokens/generate <<EOF | python3 -c 'import json,sys;print(json.load(sys.stdin)["token"])'
 user = "mcp-agent:$(bash scripts/sonar.sh get SONAR_MCP_PASSWORD)"
 data-urlencode = "name=keep-me-agent-$(date +%s)"
 EOF
@@ -861,7 +861,7 @@ The entry to insert (full, written out):
 ```jsonc
 "sonarqube": {
   "type": "remote",
-  "url": "http://127.0.0.1:8090/mcp",
+  "url": "http://127.0.0.1:2501/mcp",
   "headers": { "Authorization": "Bearer {env:SONARQUBE_TOKEN}" },
   "oauth": false
 },
@@ -935,7 +935,7 @@ reset:
 	@rm -f .env .env.bak
 
 open:
-	@open http://127.0.0.1:9000
+	@open http://127.0.0.1:2500
 ```
 
 - [ ] **Step 3: Run to verify it passes**
