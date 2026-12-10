@@ -1,6 +1,6 @@
 SHELL := /bin/bash
 .DEFAULT_GOAL := up
-.PHONY: up status logs demo scan test
+.PHONY: up status logs demo scan verify test
 
 up:
 	@bash scripts/sysctl.sh
@@ -28,8 +28,12 @@ scan:
 	@test -n "$(DIR)" || { echo "usage: make scan DIR=/path/to/repo [KEY=...] [NAME=...]"; exit 1; }
 	@bash scripts/scan.sh "$(DIR)" "$(KEY)" "$(NAME)"
 
+verify:
+	@python3 scripts/verify.py
+
 test:
 	@bash tests/check-compose.sh
 	@bash tests/check-hygiene.sh
 	@bash tests/check-sysctl.sh
 	@if [[ -f .env ]]; then bash tests/check-env.sh && bash tests/check-mcp.sh; fi
+	@bash tests/check-secrets.sh
