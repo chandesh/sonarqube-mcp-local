@@ -5,3 +5,4 @@ SHELL := /bin/bash
 test:
 	@bash tests/check-compose.sh
 	@bash tests/check-hygiene.sh
+	@bash tests/check-sysctl.sh
