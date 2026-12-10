@@ -6,6 +6,7 @@ umask 077
 cd "$(dirname "$0")/.."
 
 SONAR_URL=http://127.0.0.1:2500
+MCP_URL=http://127.0.0.1:2501
 ENV_FILE=.env
 AGENT=mcp-agent
 TOKEN_PREFIX=opencode-mcp-
@@ -154,6 +155,61 @@ ensure_token() {
   env_set SONARQUBE_TOKEN "$(json 'd["token"]')"
 }
 
+# (Re)creates the mcp service with the token stored in .env. A SONARQUBE_TOKEN exported in the
+# caller's shell would override .env in compose, so the value is always passed explicitly.
+mcp_up() {
+  local i
+  SONARQUBE_TOKEN="$(env_get SONARQUBE_TOKEN)" docker compose up -d mcp
+  for i in $(seq 1 60); do
+    curl -sf -m 3 "$MCP_URL/health" >/dev/null && return 0
+    sleep 2
+  done
+  echo "MCP did not become healthy; run: make logs SERVICE=mcp" >&2
+  return 1
+}
+
+deployed_read_only() {
+  local cid
+  cid=$(docker compose ps -q mcp)
+  [[ -n $cid ]] || return 0
+  docker inspect --format '{{range .Config.Env}}{{println .}}{{end}}' "$cid" | sed -n 's/^SONARQUBE_READ_ONLY=//p'
+}
+
+# Swaps the agent token: new token first, verify the stack with it, then revoke the superseded
+# opencode-mcp-* tokens. Tokens with any other name, and other users' tokens, are never touched.
+rotate() {
+  local name new names n out mode
+  AGENT_AUTH="$AGENT:$(env_get SONAR_MCP_PASSWORD)"
+  valid "$AGENT_AUTH" || die "cannot authenticate as $AGENT; run: make up"
+  # a rotation must not change the deployed mode, e.g. silently drop a write opt-in
+  mode=$(deployed_read_only)
+  export SONARQUBE_READ_ONLY=${mode:-true}
+
+  name=$(new_token_name)
+  must "generate token" 200 api "$AGENT_AUTH" POST /api/user_tokens/generate "name=$name"
+  new=$(json 'd["token"]')
+  [[ $(whoami "$new:") == "$AGENT" ]] || die "the new token is not accepted"
+
+  cp -p "$ENV_FILE" "$ENV_FILE.bak"
+  env_set SONARQUBE_TOKEN "$new"
+  if ! { mcp_up >/dev/null 2>&1 && out=$(python3 scripts/verify.py 2>&1); }; then
+    mv "$ENV_FILE.bak" "$ENV_FILE"
+    mcp_up >/dev/null 2>&1 || true
+    api "$AGENT_AUTH" POST /api/user_tokens/revoke "name=$name" >/dev/null || true
+    [[ -z ${out:-} ]] || echo "${out##*$'\n'}" >&2
+    die "verification failed with the new token; the previous token was restored"
+  fi
+
+  must "list tokens" 200 api "$AGENT_AUTH" GET /api/user_tokens/search
+  names=$(json '"\n".join(t["name"] for t in d["userTokens"])')
+  while IFS= read -r n; do
+    [[ $n == "$TOKEN_PREFIX"* && $n != "$name" ]] || continue
+    must "revoke $n" 204 api "$AGENT_AUTH" POST /api/user_tokens/revoke "name=$n"
+  done <<<"$names"
+  rm -f "$ENV_FILE.bak"
+  echo "Token rotated. Run 'make token-env', paste the printed line into your shell, then restart OpenCode."
+}
+
 bootstrap() {
   local key
   wait_for_up
@@ -174,9 +230,11 @@ bootstrap() {
 case ${1:-} in
   get) env_get "${2:?usage: sonar.sh get KEY}" ;;
   bootstrap) bootstrap ;;
+  mcp-up) mcp_up ;;
+  rotate) rotate ;;
   ensure-project)
     ADMIN="admin:$(env_get SONAR_ADMIN_PASSWORD)"
     ensure_project "${2:?usage: sonar.sh ensure-project KEY [NAME]}" "${3:-$2}"
     ;;
-  *) echo "usage: sonar.sh get KEY | bootstrap | ensure-project KEY [NAME]" >&2; exit 2 ;;
+  *) echo "usage: sonar.sh get KEY | bootstrap | mcp-up | rotate | ensure-project KEY [NAME]" >&2; exit 2 ;;
 esac

@@ -1,15 +1,12 @@
 SHELL := /bin/bash
 .DEFAULT_GOAL := up
-.PHONY: up status logs demo scan verify test
+.PHONY: up status logs demo scan verify generate-token token-env test
 
 up:
 	@bash scripts/sysctl.sh
 	@docker compose up -d db sonarqube
 	@bash scripts/sonar.sh bootstrap
-	@# A SONARQUBE_TOKEN exported in the shell would override .env, so pass the .env value explicitly.
-	@SONARQUBE_TOKEN="$$(bash scripts/sonar.sh get SONARQUBE_TOKEN)" docker compose up -d mcp
-	@for i in $$(seq 1 60); do curl -sf -m 3 http://127.0.0.1:2501/health >/dev/null && break; sleep 2; done
-	@curl -sf -m 3 http://127.0.0.1:2501/health >/dev/null || { echo "MCP unhealthy; run: make logs SERVICE=mcp"; exit 1; }
+	@bash scripts/sonar.sh mcp-up
 	@echo "SonarQube: http://127.0.0.1:2500 (admin password in .env; MCP user: mcp-agent)"
 	@echo "MCP:       http://127.0.0.1:2501/mcp"
 
@@ -30,6 +27,13 @@ scan:
 
 verify:
 	@python3 scripts/verify.py
+
+generate-token:
+	@bash scripts/sonar.sh rotate
+
+# Prints the command to run (the shell that runs it reads .env); the token itself is never printed.
+token-env:
+	@echo 'export SONARQUBE_TOKEN=$$(sed -n "s/^SONARQUBE_TOKEN=//p" "$(CURDIR)/.env")'
 
 test:
 	@bash tests/check-compose.sh
