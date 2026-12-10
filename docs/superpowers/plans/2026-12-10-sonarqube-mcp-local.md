@@ -834,7 +834,7 @@ OPENCODE_CONFIG="$tmp" bash scripts/opencode.sh >/dev/null
 
 # comments and existing entries preserved
 if ! grep -q '// "sonarqube":' "$tmp"; then echo "FAIL: comment lost"; exit 1; fi
-if ! grep -q '"firecrawl"' "$tmp"; then echo "FAIL: existing entry lost"; exit 1; fi
+if ! grep -q '"example-remote"' "$tmp"; then echo "FAIL: existing entry lost"; exit 1; fi
 # exactly one live entry (commented one does not count)
 if [[ "$(grep -cE '^[[:space:]]*"sonarqube"[[:space:]]*:' "$tmp")" != "1" ]]; then
   echo "FAIL: live sonarqube entry count"; exit 1

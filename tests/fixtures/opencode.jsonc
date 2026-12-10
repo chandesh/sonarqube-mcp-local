@@ -9,11 +9,11 @@
   },
   "mcp": {
     "servers": {
-      "firecrawl": {
+      "example-remote": {
         "type": "remote",
-        "url": "https://mcp.firecrawl.dev/v2/mcp", // trailing comment
+        "url": "https://mcp.example.com/mcp", // trailing comment
         "headers": {
-          "Authorization": "Bearer {env:FIRECRAWL_API_KEY}"
+          "Authorization": "Bearer {env:EXAMPLE_API_KEY}"
         },
         "oauth": false
       },
@@ -21,9 +21,9 @@
       //   "type": "remote",
       //   "url": "http://old.example/mcp"
       // },
-      "distill-mem": {
+      "example-local": {
         "type": "remote",
-        "url": "http://localhost:8181/mcp"
+        "url": "http://localhost:9999/mcp"
       }
     }
   }

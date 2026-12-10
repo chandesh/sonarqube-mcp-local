@@ -44,7 +44,7 @@ assert servers["sonarqube"] == {
     "headers": {"Authorization": "Bearer {env:SONARQUBE_TOKEN}"},
     "oauth": False,
 }, servers["sonarqube"]
-assert set(servers) == {"firecrawl", "distill-mem", "sonarqube"}, set(servers)
+assert set(servers) == {"example-remote", "example-local", "sonarqube"}, set(servers)
 assert cfg["lsp"]["servers"] == {"decoy": {"note": "a servers key outside mcp must be ignored"}}
 EOF
 
