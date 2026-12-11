@@ -25,6 +25,7 @@ assert 'mcp listen port' "$(py 'import json,sys;print(json.load(sys.stdin)["serv
 assert 'mcp upstream url' "$(py 'import json,sys;print(json.load(sys.stdin)["services"]["mcp"]["environment"]["SONARQUBE_URL"])')" 'http://sonarqube:2500'
 assert 'mcp read-only' "$(py 'import json,sys;print(json.load(sys.stdin)["services"]["mcp"]["environment"]["SONARQUBE_READ_ONLY"])')" 'true'
 assert 'sq telemetry' "$(py 'import json,sys;print(json.load(sys.stdin)["services"]["sonarqube"]["environment"].get("SONAR_TELEMETRY_ENABLE"))')" 'false'
+assert 'mcp heap cap' "$(py 'import json,sys;print(json.load(sys.stdin)["services"]["mcp"]["environment"].get("JAVA_OPTS"))')" '-Xmx512m'
 assert 'mcp telemetry' "$(py 'import json,sys;print(json.load(sys.stdin)["services"]["mcp"]["environment"]["TELEMETRY_DISABLED"])')" 'true'
 assert 'mcp transport' "$(py 'import json,sys;print(json.load(sys.stdin)["services"]["mcp"]["environment"]["SONARQUBE_TRANSPORT"])')" 'http'
 echo "compose checks: OK"

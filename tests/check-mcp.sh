@@ -17,4 +17,7 @@ want=$(sed -n 's/^SONARQUBE_TOKEN=//p' .env | head -n1 | tr -d '\n' | sum)
 have=$(docker inspect --format '{{range .Config.Env}}{{println .}}{{end}}' "$cid" \
   | sed -n 's/^SONARQUBE_TOKEN=//p' | tr -d '\n' | sum)
 [[ "$want" == "$have" ]] || fail "MCP container token differs from .env"
+# the heap cap must reach the running JVM (the entrypoint passes JAVA_OPTS to java)
+args=$(docker exec "$cid" sh -c 'for p in /proc/[0-9]*; do c=$(tr "\0" " " <"$p/cmdline" 2>/dev/null); case "$c" in java\ *) echo "$c";; esac; done')
+grep -q -- '-Xmx512m' <<<"$args" || fail "MCP JVM runs without the heap cap"
 echo "mcp checks: OK"

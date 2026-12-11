@@ -55,6 +55,8 @@ services:
       SONARQUBE_READ_ONLY: ${SONARQUBE_READ_ONLY:-true}
       SONARQUBE_TOOLSETS: projects,issues,security-hotspots,quality-gates,measures,analysis,rules
       TELEMETRY_DISABLED: "true"
+      # Without a cap the JVM may take 1/4 of the Docker VM; on a 4 GB VM that starves SonarQube.
+      JAVA_OPTS: -Xmx512m
     ports:
       - "127.0.0.1:2501:2501"
 

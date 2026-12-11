@@ -16,8 +16,9 @@ MCP server.
 
 ## Requirements
 
-- Docker Desktop, running. SonarQube uses about 2 GB and the MCP server about 1 GB of memory; it
-  works with a 4 GB Docker VM but a scan then takes about three minutes. 6 GB or more is better.
+- Docker Desktop, running. SonarQube uses about 2 GB of memory and the MCP server about 0.7 GB
+  (its Java heap is capped at 512 MB with `JAVA_OPTS`). A 4 GB Docker VM works, but a scan then takes
+  about three minutes and leaves little headroom for other containers. 6 GB or more is better.
 - `make`, `bash`, `curl`, `python3`, `openssl` (all present on macOS).
 
 ## Quick start
@@ -187,6 +188,7 @@ the `sonarqube-mcp_postgresql` volume first if the data matters.
 | Symptom | Check |
 | --- | --- |
 | `make up` stops with "did not reach UP" | `make logs SERVICE=sonarqube`. Usually memory, or `vm.max_map_count` after a Docker Desktop restart. |
+| SonarQube stops during or right after a scan | Out of memory: `docker inspect --format '{{.State.OOMKilled}}' sonarqube-mcp-sonarqube-1` prints `true`. Give Docker Desktop more memory or stop other containers, then `make up`. |
 | "Could not authenticate as admin" | The admin password was changed outside these scripts. Put the current one in `.env` as `SONAR_ADMIN_PASSWORD` and rerun. |
 | "MCP did not become healthy" | `make logs SERVICE=mcp`; `curl http://127.0.0.1:2501/health`. |
 | OpenCode shows `needs authentication` | The OpenCode service lacks `SONARQUBE_TOKEN`, or holds a rotated one. |
