@@ -33,7 +33,7 @@ logs:
 	@docker compose logs -f --tail=100 $(SERVICE)
 
 demo:
-	@bash scripts/scan.sh sample vulnerability-scanner-demo "Vulnerability Scanner Demo"
+	@bash scripts/scan.sh sample "$$(bash scripts/sonar.sh get SONAR_PROJECT_KEY)" "SonarQube MCP Local Demo"
 
 scan:
 	@test -n "$(DIR)" || { echo "usage: make scan DIR=/path/to/repo [KEY=...] [NAME=...]"; exit 1; }

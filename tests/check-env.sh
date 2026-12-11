@@ -13,7 +13,7 @@ for key in SONAR_ADMIN_PASSWORD SONAR_MCP_PASSWORD SONARQUBE_TOKEN; do
   [[ -n "$(val "$key")" ]] || fail "$key missing/empty"
 done
 [[ "$(val SONAR_MCP_USER)" == "mcp-agent" ]] || fail "agent user"
-[[ "$(val SONAR_PROJECT_KEY)" == "vulnerability-scanner-demo" ]] || fail "project key"
+[[ "$(val SONAR_PROJECT_KEY)" == "sonarqube-mcp-local-demo" ]] || fail "project key"
 
 # password policy: >=12 chars, upper, lower, digit, special
 check_pw() {

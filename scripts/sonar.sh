@@ -220,9 +220,9 @@ bootstrap() {
   harden_defaults
   ensure_agent_user
   key=$(env_get SONAR_PROJECT_KEY)
-  key=${key:-vulnerability-scanner-demo}
+  key=${key:-sonarqube-mcp-local-demo}
   env_set SONAR_PROJECT_KEY "$key"
-  ensure_project "$key" "Vulnerability Scanner Demo"
+  ensure_project "$key" "SonarQube MCP Local Demo"
   ensure_token
   echo "agent: $AGENT"
   echo "project: $key"
