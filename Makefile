@@ -26,8 +26,8 @@ open:
 
 status:
 	@docker compose ps
-	@curl -s http://127.0.0.1:2500/api/system/status | python3 -c 'import json,sys;print("SonarQube:",json.load(sys.stdin)["status"])'
-	@curl -s http://127.0.0.1:2501/info | python3 -c 'import json,sys;print("MCP:",json.load(sys.stdin)["version"])'
+	@curl -s http://127.0.0.1:2500/api/system/status | python3 -c 'import json,sys;d=sys.stdin.read().strip();print("SonarQube:", json.loads(d)["status"] if d else "not answering yet")'
+	@curl -s http://127.0.0.1:2501/info | python3 -c 'import json,sys;d=sys.stdin.read().strip();print("MCP:", json.loads(d)["version"] if d else "not answering yet")'
 
 logs:
 	@docker compose logs -f --tail=100 $(SERVICE)
