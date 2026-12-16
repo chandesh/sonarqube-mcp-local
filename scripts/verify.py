@@ -40,7 +40,7 @@ def http(url, token=None, body=None, headers=None):
     except urllib.error.HTTPError as error:
         return error.code, error.headers, error.read().decode()
     except OSError as error:
-        fail(f"{url.split('?')[0]} unreachable ({error}); is the stack up? run: make up")
+        fail(f"{url.split('?')[0]} unreachable ({error}); is the stack up? run: make start")
 
 
 def sonar(path, token=None):
@@ -83,7 +83,7 @@ def mcp_read_only():
         ["docker", "compose", "ps", "-q", "mcp"], cwd=ROOT, capture_output=True, text=True
     ).stdout.strip()
     if not container:
-        fail("mcp service is not running; run: make up")
+        fail("mcp service is not running; run: make start")
     env = subprocess.run(
         ["docker", "inspect", "--format", "{{range .Config.Env}}{{println .}}{{end}}", container],
         capture_output=True,

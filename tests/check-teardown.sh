@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Stops and restarts the stack to prove that `make down` keeps the data and a declined
+# Stops and restarts the stack to prove that `make stop` keeps the data and a declined
 # `make reset` changes nothing. Not part of `make test`: it takes a few minutes.
 set -euo pipefail
 cd "$(dirname "$0")/.."
@@ -25,14 +25,14 @@ if make reset </dev/null >/dev/null 2>&1; then fail "a reset without an answer e
 [[ "$before_env" == "$(env_sum)" ]] || fail ".env changed by a declined reset"
 [[ -n "$(docker compose ps -q sonarqube)" ]] || fail "a declined reset stopped the stack"
 
-echo "2/3 make down keeps the data"
-make down >/dev/null 2>&1 || fail "make down failed"
-[[ -z "$(docker compose ps -q)" ]] || fail "containers still running after make down"
-[[ "$(volumes)" == "5" ]] || fail "make down removed volumes"
-[[ -f .env ]] || fail "make down removed .env"
+echo "2/3 make stop keeps the data"
+make stop >/dev/null 2>&1 || fail "make stop failed"
+[[ -z "$(docker compose ps -q)" ]] || fail "containers still running after make stop"
+[[ "$(volumes)" == "5" ]] || fail "make stop removed volumes"
+[[ -f .env ]] || fail "make stop removed .env"
 
-echo "3/3 make up brings the same data back"
-make up >/dev/null 2>&1 || fail "make up failed"
+echo "3/3 make start brings the same data back"
+make start >/dev/null 2>&1 || fail "make start failed"
 [[ "$before_env" == "$(env_sum)" ]] || fail ".env changed across down/up (credentials were regenerated)"
 make verify >/dev/null 2>&1 || fail "make verify failed after down/up"
 after_issues=-1

@@ -15,7 +15,7 @@ fi
 echo "vm.max_map_count=$current, SonarQube 26.x needs >= $MIN."
 echo "The fix runs a privileged helper container (--privileged --pid=host)."
 echo "It changes the Docker Desktop Linux VM and is lost when Docker Desktop restarts;"
-echo "the next 'make up' re-applies it. It only raises the value, never lowers it."
+echo "the next 'make start' re-applies it. It only raises the value, never lowers it."
 
 if [[ "${ASSUME_YES:-}" != "1" ]]; then
   read -r -p "Apply now? [y/N] " answer || answer=n

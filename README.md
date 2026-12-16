@@ -24,7 +24,7 @@ MCP server.
 ## Quick start
 
 ```sh
-make up        # start everything, create credentials in .env
+make start     # start everything, create credentials in .env
 make demo      # scan the bundled sample (a few minutes)
 make verify    # prove SonarQube, the MCP server and the findings end to end
 make opencode  # add the MCP server to ~/.config/opencode/opencode.json
@@ -32,15 +32,15 @@ make opencode  # add the MCP server to ~/.config/opencode/opencode.json
 
 Then give OpenCode the token (next section).
 
-`make up` is safe to repeat: it reuses the existing passwords, user, project and token.
+`make start` is safe to repeat: it reuses the existing passwords, user, project and token.
 
 ### The `vm.max_map_count` prompt
 
 SonarQube's embedded search needs `vm.max_map_count >= 524288` in the Docker VM; Docker Desktop
-ships a lower value. `make up` checks it and does nothing when it is already high enough. Otherwise
+ships a lower value. `make start` checks it and does nothing when it is already high enough. Otherwise
 it explains and asks before running a privileged helper container (`--privileged --pid=host`) that
 raises the value. It never lowers it. The setting is lost when Docker Desktop restarts, so the next
-`make up` asks again. Answering no stops `make up` before anything is started.
+`make start` asks again. Answering no stops `make start` before anything is started.
 
 ## Give OpenCode the token
 
@@ -80,8 +80,10 @@ Repeat these steps after every `make generate-token`.
 
 | Command | What it does |
 | --- | --- |
-| `make up` | Start the stack and provision credentials. Returns the MCP server to read-only. |
-| `make down` | Stop the containers. Data and `.env` are kept. |
+| `make help` | List every command. |
+| `make start` | Start the stack and provision credentials. Returns the MCP server to read-only. |
+| `make stop` | Stop the containers. Data and `.env` are kept. |
+| `make restart` | `stop` then `start`. Data is kept. |
 | `make reset` | Delete all data and `.env`. Asks first; only `y` proceeds. |
 | `make status` | Container state and versions. |
 | `make logs SERVICE=mcp` | Follow logs (`mcp`, `sonarqube` or `db`; all when omitted). |
@@ -98,13 +100,13 @@ Repeat these steps after every `make generate-token`.
 
 | User | Used for | Permissions |
 | --- | --- | --- |
-| `admin` | Provisioning only (`make up`, creating projects in `make scan`). | Administrator. |
+| `admin` | Provisioning only (`make start`, creating projects in `make scan`). | Administrator. |
 | `mcp-agent` | The MCP server and the scanner. | Execute Analysis (global) and Browse on each provisioned project. Nothing else. |
 
 Both passwords are generated (28 characters: upper, lower, digit, special) and stored in `.env`.
-The default `admin`/`admin` login stops working after the first `make up`.
+The default `admin`/`admin` login stops working after the first `make start`.
 
-To make `mcp-agent` genuinely limited, `make up` also changes three instance-wide defaults, because
+To make `mcp-agent` genuinely limited, `make start` also changes three instance-wide defaults, because
 every SonarQube user belongs to the `sonar-users` group:
 
 - `sonar-users` loses Create Projects.
@@ -132,10 +134,10 @@ The MCP server starts with `SONARQUBE_READ_ONLY=true`: tools that change issue o
 not offered (12 tools). To offer them (14 tools):
 
 ```sh
-SONARQUBE_READ_ONLY=false make up
+SONARQUBE_READ_ONLY=false make start
 ```
 
-A plain `make up` returns to read-only. `make generate-token` keeps whichever mode is running.
+A plain `make start` returns to read-only. `make generate-token` keeps whichever mode is running.
 `make verify` checks that the tools offered match the running mode.
 
 Offering the write tools is not enough to use them: `mcp-agent` has no Administer Issues or
@@ -180,15 +182,15 @@ deprecated.
 ## Upgrading
 
 Image tags are pinned in `docker-compose.yml` (and asserted in `tests/check-compose.sh`). Change
-both, then `make up`. SonarQube migrates its database on start; there is no downgrade, so back up
+both, then `make start`. SonarQube migrates its database on start; there is no downgrade, so back up
 the `sonarqube-mcp_postgresql` volume first if the data matters.
 
 ## Troubleshooting
 
 | Symptom | Check |
 | --- | --- |
-| `make up` stops with "did not reach UP" | `make logs SERVICE=sonarqube`. Usually memory, or `vm.max_map_count` after a Docker Desktop restart. |
-| SonarQube stops during or right after a scan | Out of memory: `docker inspect --format '{{.State.OOMKilled}}' sonarqube-mcp-sonarqube-1` prints `true`. Give Docker Desktop more memory or stop other containers, then `make up`. |
+| `make start` stops with "did not reach UP" | `make logs SERVICE=sonarqube`. Usually memory, or `vm.max_map_count` after a Docker Desktop restart. |
+| SonarQube stops during or right after a scan | Out of memory: `docker inspect --format '{{.State.OOMKilled}}' sonarqube-mcp-sonarqube-1` prints `true`. Give Docker Desktop more memory or stop other containers, then `make start`. |
 | "Could not authenticate as admin" | The admin password was changed outside these scripts. Put the current one in `.env` as `SONAR_ADMIN_PASSWORD` and rerun. |
 | "MCP did not become healthy" | `make logs SERVICE=mcp`; `curl http://127.0.0.1:2501/health`. |
 | OpenCode shows `needs authentication` | The OpenCode service lacks `SONARQUBE_TOKEN`, or holds a rotated one. |

@@ -81,10 +81,10 @@ got=$( (unset SONARQUBE_TOKEN; eval "$line"; printf '%s' "${SONARQUBE_TOKEN:-}")
 [[ "$got" == "$(printf '%s' "$new" | sum)" ]] || fail "the printed command does not export the token"
 
 echo "4/4 rotation keeps an opted-in write mode"
-SONARQUBE_READ_ONLY=false make up >/dev/null 2>&1 || fail "make up with writes enabled failed"
+SONARQUBE_READ_ONLY=false make start >/dev/null 2>&1 || fail "make start with writes enabled failed"
 make generate-token >/dev/null 2>&1 || fail "rotation in write mode failed"
 [[ "$(mcp_mode)" == "false" ]] || fail "rotation dropped the write-mode opt-in"
-make up >/dev/null 2>&1 || fail "make up failed"
-[[ "$(mcp_mode)" == "true" ]] || fail "plain make up did not return to read-only"
+make start >/dev/null 2>&1 || fail "make start failed"
+[[ "$(mcp_mode)" == "true" ]] || fail "plain make start did not return to read-only"
 
 echo "rotation checks: OK (the token changed: run 'make token-env' and restart OpenCode)"

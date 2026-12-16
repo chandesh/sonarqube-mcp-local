@@ -180,7 +180,7 @@ deployed_read_only() {
 rotate() {
   local name new names n out mode
   AGENT_AUTH="$AGENT:$(env_get SONAR_MCP_PASSWORD)"
-  valid "$AGENT_AUTH" || die "cannot authenticate as $AGENT; run: make up"
+  valid "$AGENT_AUTH" || die "cannot authenticate as $AGENT; run: make start"
   # a rotation must not change the deployed mode, e.g. silently drop a write opt-in
   mode=$(deployed_read_only)
   export SONARQUBE_READ_ONLY=${mode:-true}
